@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; frame-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>ShiftCheck</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="12" fill="#163e35" />
+          <path
+            d="M28 14A11 11 0 1 1 20 7M13 17l5 5L29 9"
+            fill="none"
+            stroke="#d7fc95"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+            stroke-width="3"
+          /></svg
+        >ShiftCheck
+      </div>
+      <button id="help" class="circle" aria-label="Help and privacy"></button>
+    </header>
+    <main id="main">
+      <p>Opening ShiftCheck…</p>
+      <p class="hint">
+        If this message stays on screen, update Android System WebView or Chrome
+        and reopen the app.
+      </p>
+    </main>
+    <div class="dock">
+      <div id="cta"></div>
+      <nav id="nav" aria-label="Main"></nav>
+    </div>
+    <div id="overlay" hidden>
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sheetname"
+        id="sheet"
+      ></section>
+    </div>
+    <div role="status" id="toast" hidden></div>
+    <script src="engine.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
