@@ -8,6 +8,12 @@ const $ = (id) => document.getElementById(id),
       .replaceAll('"', '&quot;')
       .replaceAll("'", '&#39;');
 const paths = {
+  bell: 'M5 10a7 7 0 0 1 14 0v4l2 4H3l2-4z M10 21q2 2 4 0 M12 1v2',
+  auto: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 2v20 M15 5v14 M18 7v10',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2M12 20v2M2 12h2M20 12h2 M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1',
+  moon: 'M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z',
+  sliders:
+    'M3 7h3m6 0h9M3 17h10m6 0h2 M12 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0M19 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   check: 'M5 12l4 4L20 5',
   bolt: 'M13 2L4 14h7l-1 8 10-13h-8z',
   close: 'M6 6l12 12M18 6L6 18',
@@ -62,6 +68,8 @@ function send(action, obj = {}) {
   else notice('Available inside the Android app.');
 }
 function modal(title, content) {
+  clearTimeout(timer);
+  $('toast').hidden = true;
   previousFocus = document.activeElement;
   $('sheet').innerHTML =
     `<div class="row bar"><h2 id="sheetname">${title}</h2><button class="circle" data-do="close" aria-label="Dismiss">${icon('close')}</button></div>${content}`;
@@ -230,7 +238,7 @@ function fields(o, k = '') {
 }
 function check() {
   $('main').innerHTML =
-    `<div class="row" style="margin-bottom:16px"><h1>${editing ? 'Edit shift' : 'Check a shift'}</h1>${btn('Reset', 'reset', 'link')}</div>
+    `<div class="eyebrow">${state.demo ? 'Try an example' : when(offer.date || today(), { weekday: 'long', month: 'short', day: 'numeric' })}</div><div class="row" style="margin-bottom:16px"><h1>${editing ? 'Edit shift' : 'Check a shift'}</h1>${btn('Reset', 'reset', 'link')}</div>
  <div id="score" aria-live="polite"></div>
  <div class="pair scanrow">${btn('Scan screenshot', 'scan', 'accent', 'scan')}${btn('Paste text', 'paste', 'outline', 'paste')}</div>
  <div class="row"><h2>Shift details</h2>${btn('New job', 'newJob', 'link', 'plus')}</div>
@@ -283,6 +291,11 @@ function changed(e) {
         : f.value;
   if (f.id === 'limit') $('limits').hidden = !offer.limit;
   if (f.id === 'date') cache = null;
+  document.querySelector('.eyebrow').textContent = when(offer.date || today(), {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  });
   if (f.id === 'currency') currency = offer.currency;
   update();
 }
@@ -399,7 +412,7 @@ function review() {
  <hr class="sep"><label>Edit your reply<textarea id="reply" maxlength="2000" rows="3">${esc(counter ? `I could cover ${date} from ${span(r.a, r.b)}. Could you offer ${fmt(counter)}/hr for those hours?` : reply)}</textarea></label>
  <div class="pair action">${btn('Copy', 'copy', 'outline', 'paste')}${btn('Share', 'share', 'soft', 'share')}</div>
  ${no ? '' : btn(editing ? 'Save changes' : part ? 'Save confirmed hours' : 'Save shift', 'commit', 'primary action', 'check')}
- <p class="hint">Sharing opens another app. Saving adds a shift to this phone only. ${editing ? 'Update any exported calendar events separately.' : ''}</p>`,
+ <p class="hint">Set your shift reminder after saving. Sharing opens another app. Saving adds a shift to this phone only. ${editing ? 'Update any exported calendar events separately.' : ''}</p>`,
   );
 }
 function commit() {
@@ -407,6 +420,7 @@ function commit() {
   if (!r || r.kind === 'none') return;
   const rec = {
     uid: editing || id(),
+    lead: r.a * 60000 > Date.now() ? (r.lead ?? state.lead ?? -1) : -1,
     id: r.id,
     name: r.name,
     rate: r.rate,
@@ -422,6 +436,7 @@ function commit() {
     paid: r.paid,
     gross: r.gross,
   };
+  if (editing) send('clearAlert', { uid: editing });
   state.records = state.records.filter((x) => x.uid !== rec.uid).concat(rec);
   state.demo = false;
   persist();
@@ -484,9 +499,11 @@ function details(uid) {
     'Saved shift',
     `<h2>${esc(x.name)}</h2><p class="hint">${when(x.date)} · ${span(x.a, x.b)}</p>
  ${line('Paid time', dur(x.paid)) + line('Unpaid break', x.pause + ' min') + line('Gross', fmt(x.gross, x.currency)) + line('Extra costs', fmt(x.cost, x.currency)) + line('Before tax', fmt(x.gross - x.cost, x.currency))}
+ <hr class="sep"><h3 class="alarmHeading">${icon('bell')} Shift reminder</h3>${shiftAlert(x)}
  <hr class="sep">${btn('Add to calendar', 'export:' + uid, 'soft', 'cal')}<p class="hint">Confirm in your calendar app. This creates an independent event. Avoid exporting the same shift twice.</p>
  <div class="pair action">${btn('Edit', 'edit:' + uid, 'outline', 'edit')}${btn('Remove', 'delete:' + uid, 'danger')}</div>`,
   );
+  wireAlert(x);
 }
 function report() {
   const w = Engine.week(state.records, weekDay, currency);
@@ -553,6 +570,7 @@ function jobs() {
     btn('Add a job', 'newJob', 'primary action', 'plus') +
     '<div class="card"><h3>On this device</h3>' +
     line('Saved shifts', state.records.length) +
+    btn('Appearance & reminders', 'prefs', 'soft action', 'bell') +
     btn('Help & privacy', 'help', 'outline action', 'help') +
     btn('Erase local data', 'erase', 'link action') +
     '</div>';
@@ -637,6 +655,13 @@ function parse() {
   const raw = $('source').value;
   reading = Engine.parse(raw);
   const out = $('detected');
+  if (reading.needsSingleOffer) {
+    out.innerHTML =
+      '<p class="note">Several times, rates or breaks found. Keep just one offer in the text above, then tap Find times again.</p>';
+    $('source').oninput = () => (out.innerHTML = '');
+    out.scrollIntoView({ block: 'nearest' });
+    return;
+  }
   if (!reading.ranges.length) {
     out.innerHTML =
       '<p class="note">No clear shift found. Try “5 PM to 9 PM” or “17:00–21:00”. You can edit the text above.</p>';
@@ -659,6 +684,21 @@ function askCal() {
   });
 }
 window.receive = (kind, data) => {
+  if (kind === 'systemTheme') return applyTheme();
+  if (kind === 'alerts') {
+    notificationsOn = data === 'on';
+    if (!$('shiftLead') || +$('shiftLead').value >= 0) showPermission();
+    return;
+  }
+  if (kind === 'shift') {
+    if (onboarding >= 0) finishTour();
+    const r = state.records.find((x) => x.uid === data);
+    if (!r) return preferences();
+    selected = r.date;
+    navigate(1);
+    return details(r.uid);
+  }
+  if (kind === 'text' && onboarding >= 0) finishTour();
   if (kind === 'scanning') {
     notice('Reading screenshot on this phone…');
     return;
@@ -701,8 +741,9 @@ function help() {
  <h3 class="action">2 · Check your time</h3><p class="hint">Enter round-trip travel as two one-way trips. Limit availability to set your earliest departure and latest return. Saved shifts block their own travel too. The green bar is possible work time and the striped portion is unavailable.</p>
  <p class="hint">Calendar checks are optional snapshots. Busy and tentative events on visible calendars count, including all-day events. Refresh after edits. Times use this device’s local zone. Check daylight saving changes and late-night travel manually.</p>
  <h3 class="action">3 · Reply and save</h3><p class="hint">Review the longest continuous window, keeping your whole unpaid break. Your target compares earnings after costs to all time including travel and breaks. Share a draft or save confirmed hours. Exports open the calendar editor and stay separate from saved shifts.</p>
+ <h3 class="action">Reminders</h3><p class="hint">Tap the sliders in the top bar to set a default or test notifications. To change a single shift, open Schedule and tap the shift. Reminders count back from departure. Android may deliver late. Reopen the app after a force stop.</p>
  <h3 class="action">Privacy</h3><p class="hint">No login, ads or internet permission. ML Kit reads the image on your device. ShiftCheck stores profiles and shifts in app-private preferences. It does not store the screenshot, pasted text or calendar snapshot on disk. Remove all local records in Jobs. Manage calendar access in Android settings. Shared messages, copied text and exported events leave the app.</p>
- <p class="hint">ShiftCheck 1.0 · Android beta · All features unlocked</p>`,
+ <p class="hint">ShiftCheck 1.1 · Android beta · All features unlocked</p>`,
   );
 }
 
@@ -710,6 +751,26 @@ function act(action) {
   const [name, k] = action.split(':'),
     r = state.records.find((x) => x.uid === k);
   switch (name) {
+    case 'prefs':
+      return preferences();
+    case 'mode':
+      state.theme = k;
+      applyTheme();
+      return persist();
+    case 'testAlert':
+      return send('alerts', { test: true });
+    case 'enable':
+      return send('alerts');
+    case 'alertSettings':
+      return send('settings');
+    case 'tour':
+      return tour(0);
+    case 'next':
+      return tour(onboarding + 1);
+    case 'prev':
+      return tour(onboarding - 1);
+    case 'finish':
+      return finishTour();
     case 'help':
       return help();
     case 'tab':
@@ -802,6 +863,7 @@ function act(action) {
         'remove:' + k,
       );
     case 'remove':
+      send('clearAlert', { uid: k });
       state.records = state.records.filter((x) => x.uid !== k);
       if (editing === k) reset();
       persist();
@@ -846,6 +908,7 @@ function act(action) {
         'eraseAll',
       );
     case 'eraseAll':
+      send('clearAll');
       reading = active = null;
       state = {
         jobs: [{ ...base, id: id() }],
@@ -855,13 +918,22 @@ function act(action) {
       };
       persist();
       reset();
+      state.intro = true;
+      applyTheme();
+      persist();
       selected = weekDay = today();
       return navigate(0);
   }
 }
 $('help').innerHTML = icon('help');
 $('help').dataset.do = 'help';
+$('prefs').innerHTML = icon('sliders');
 window.goBack = () => {
+  if (onboarding >= 0) {
+    if (onboarding) tour(onboarding - 1);
+    else finishTour();
+    return true;
+  }
   if (!$('overlay').hidden) {
     hide();
     return true;
@@ -884,3 +956,5 @@ document.addEventListener('click', (e) => {
   if (b) act(b.dataset.do);
 });
 navigate(0);
+applyTheme();
+if (!state.intro) tour(0);

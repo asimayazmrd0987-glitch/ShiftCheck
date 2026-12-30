@@ -15,8 +15,19 @@ with sync_playwright() as pw:
     def click(name):
         p.locator('[data-do="'+name+'"]').first.click()
     def snap(name):
+        p.wait_for_timeout(310)
         if os.getenv("SHOTS"):
             p.screenshot(path=os.path.join(os.environ["SHOTS"],name+'.png'))
+    snap('welcome')
+    click('next')
+    click('next')
+    click('mode:dark')
+    snap('tour')
+    click('finish')
+    snap('dark')
+    click('prefs')
+    click('mode:light')
+    click('close')
     def width():
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
     for w in (320,360,390,600):
@@ -93,6 +104,16 @@ with sync_playwright() as pw:
     click('parse')
     assert 'No clear shift' in p.inner_text('#detected')
     click('close')
+    click('paste')
+    p.fill('#source','Tomorrow 5-9pm $20/hr or Friday 9-5pm $30/hr')
+    click('parse')
+    assert 'Keep just one' in p.inner_text('#detected')
+    assert p.locator('[data-do^="use:"]').count()==0
+    p.fill('#source','Tomorrow 5-9pm $20/hr one-hour unpaid break')
+    click('parse')
+    click('use:0')
+    assert p.input_value('#pause')=='60'
+    assert '$60.00' in p.inner_text('#score')
     assert not errors,errors
     print("UI flows passed")
     browser.close()

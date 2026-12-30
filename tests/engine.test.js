@@ -148,3 +148,64 @@ test('read named months and avoid ambiguous numeric dates', () => {
   );
   assert.equal(engine.parse('02/03 5pm to 10pm', date).date, undefined);
 });
+test('yearless January dates roll over in December', () => {
+  assert.equal(engine.parse('Jan 2 5-9pm', '2026-12-30').date, '2027-01-02');
+  assert.equal(
+    engine.parse('Jan 2, 2026 5-9pm', '2026-12-30').date,
+    '2026-01-02',
+  );
+});
+test('break durations use minutes and preserve paid time', () => {
+  for (const text of [
+    '1 hour unpaid break',
+    'one-hour unpaid break',
+    'an hour break',
+  ]) {
+    assert.equal(engine.parse(text).pause, 60);
+  }
+  assert.equal(engine.parse('1.5 hrs unpaid break').pause, 90);
+  assert.equal(engine.parse('15 min paid break').pause, 0);
+});
+test('multiple offers must be separated even if their hours match', () => {
+  for (const text of [
+    'Tomorrow 5-9pm $20/hr or Friday 9-5pm $30/hr',
+    'Today 5-9pm or Friday 5-9pm',
+    '5-9pm $20/hr or $25/hr',
+  ]) {
+    assert.equal(engine.parse(text).needsSingleOffer, true);
+  }
+});
+
+test('2,000 schedules match an independent minute-by-minute search', () => {
+  let seed = 1147;
+  const pick = (max) => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return Math.floor((seed / 4294967296) * max);
+  };
+  const start = engine.stamp(date, '17:00');
+  for (let n = 0; n < 2000; n++) {
+    const trip = pick(70),
+      home = pick(70),
+      pause = pick(50);
+    const busy = Array.from({ length: pick(8) }, () => {
+      const t = start + pick(400) - 80;
+      return [t, t + 1 + pick(85)];
+    });
+    const r = run({ trip, home, pause }, busy);
+    let length = 0,
+      best = pause,
+      end;
+    for (let minute = start; minute < start + 240; minute++) {
+      const fits = busy.every(
+        ([a, b]) => minute + 1 + home <= a || minute - trip >= b,
+      );
+      length = fits ? length + 1 : 0;
+      if (length > best) {
+        best = length;
+        end = minute + 1;
+      }
+    }
+    if (!end) assert.equal(r.kind, 'none');
+    else assert.deepEqual([r.a, r.b, r.paid], [end - best, end, best - pause]);
+  }
+});

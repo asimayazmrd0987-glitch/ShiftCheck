@@ -2,6 +2,7 @@ package com.shiftcheck.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.NotificationManager;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -33,6 +34,59 @@ public final class MainActivity extends Activity {
   private Intent incoming;
   private JSONObject range;
   private SharedPreferences prefs;
+  private boolean sampleAlert;
+  private FrameLayout frame;
+
+  @Override
+  public void onConfigurationChanged(android.content.res.Configuration config) {
+    super.onConfigurationChanged(config);
+    if (ready) send("systemTheme", "");
+  }
+
+  private void paint(boolean dark) {
+    int bg = dark ? 0xff0b1c1b : 0xfff4f6f2;
+    getWindow().setStatusBarColor(bg);
+    getWindow().setNavigationBarColor(dark ? 0xff142a27 : Color.WHITE);
+    getWindow()
+        .getDecorView()
+        .setSystemUiVisibility(
+            dark
+                ? 0
+                : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+    frame.setBackgroundColor(bg);
+    web.setBackgroundColor(bg);
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    Reminders.reconcile(this);
+    if (ready) send("alerts", Reminders.enabled(this) ? "on" : "off");
+  }
+
+  private void alertPermission(boolean test) {
+    sampleAlert = test;
+    if (Build.VERSION.SDK_INT >= 33
+        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED) {
+      requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 83);
+    } else finishAlert();
+  }
+
+  private void finishAlert() {
+    boolean on = Reminders.enabled(this);
+    send("alerts", on ? "on" : "off");
+    if (!on) send("notice", "Notifications blocked. Open reminder settings to allow them.");
+    else {
+      Reminders.reconcile(this);
+      if (sampleAlert) {
+        Reminders.post(
+            this, "demo", "ShiftCheck is ready", "Your shift reminders will appear here.");
+        send("notice", "Test notification sent. Check your notification panel.");
+      }
+    }
+    sampleAlert = false;
+  }
 
   @Override
   public void onCreate(Bundle b) {
@@ -44,7 +98,7 @@ public final class MainActivity extends Activity {
         .getDecorView()
         .setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-    FrameLayout frame = new FrameLayout(this);
+    frame = new FrameLayout(this);
     frame.setBackgroundColor(0xfff6f7f3);
     if (Build.VERSION.SDK_INT >= 35)
       frame.setOnApplyWindowInsetsListener(
@@ -106,6 +160,10 @@ public final class MainActivity extends Activity {
     if (!ready || incoming == null) return;
     Intent i = incoming;
     incoming = null;
+    if (i.hasExtra("shift")) {
+      send("shift", i.getStringExtra("shift"));
+      return;
+    }
     if (!Intent.ACTION_SEND.equals(i.getAction())) return;
     try {
       if ("text/plain".equals(i.getType())) send("text", i.getStringExtra(Intent.EXTRA_TEXT));
@@ -140,8 +198,24 @@ public final class MainActivity extends Activity {
     @JavascriptInterface
     public boolean save(String content) {
       if (content == null || content.length() > 4000000) return false;
-      prefs.edit().putString("v1", content).apply();
+      if (!prefs.edit().putString("v1", content).commit()) return false;
+      runOnUiThread(
+          () -> {
+            if (web != null) Reminders.reconcile(MainActivity.this);
+          });
       return true;
+    }
+
+    @JavascriptInterface
+    public boolean systemDark() {
+      return (getResources().getConfiguration().uiMode
+              & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+          == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    @JavascriptInterface
+    public boolean alertsEnabled() {
+      return Reminders.enabled(MainActivity.this);
     }
 
     @JavascriptInterface
@@ -151,6 +225,23 @@ public final class MainActivity extends Activity {
             try {
               JSONObject o = new JSONObject(data);
               switch (name) {
+                case "theme":
+                  paint(o.getBoolean("dark"));
+                  break;
+                case "alerts":
+                  alertPermission(o.optBoolean("test"));
+                  break;
+                case "settings":
+                  startActivity(
+                      new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                          .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                  break;
+                case "clearAlert":
+                  getSystemService(NotificationManager.class).cancel(o.getString("uid"), 1);
+                  break;
+                case "clearAll":
+                  getSystemService(NotificationManager.class).cancelAll();
+                  break;
                 case "scan":
                   startActivityForResult(
                       new Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -197,6 +288,10 @@ public final class MainActivity extends Activity {
   @Override
   public void onRequestPermissionsResult(int id, String[] names, int[] grants) {
     super.onRequestPermissionsResult(id, names, grants);
+    if (id == 83) {
+      finishAlert();
+      return;
+    }
     if (id == READ) {
       if (grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED && range != null)
         readCalendar(range);

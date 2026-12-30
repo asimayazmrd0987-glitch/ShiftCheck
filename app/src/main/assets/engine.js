@@ -167,12 +167,17 @@ const Engine = (() => {
         ) /
           3 +
         1;
-      const tentative =
+      let tentative =
         (english[3] || reference.slice(0, 4)) +
         '-' +
         pad(month) +
         '-' +
         pad(+english[2]);
+      // A yearless offer is assumed to be upcoming, including across New Year.
+      if (!english[3] && tentative < reference) {
+        tentative =
+          String(Number(reference.slice(0, 4)) + 1) + tentative.slice(4);
+      }
       if (day(tentative) === tentative) namedDate = tentative;
     }
     let match = src.match(/\b(\d{4}-\d\d-\d\d)\b/);
@@ -193,14 +198,31 @@ const Engine = (() => {
             7,
         );
     }
-    let pay = src.match(
-      /(?:[$£€₹]\s*)?(\d{1,6}(?:\.\d{1,2})?)\s*(?:\/\s*|per\s+|an\s+)(?:hours?|hrs?|h)\b/i,
+    const rates = [
+      ...src.matchAll(
+        /(?:[$£€₹]\s*)?(\d{1,6}(?:\.\d{1,2})?)\s*(?:\/\s*|per\s+|an\s+)(?:hours?|hrs?|h)\b/gi,
+      ),
+    ];
+    const breaks = [
+      ...src.matchAll(
+        /\b(\d{1,4}(?:\.\d+)?|one|an?)[ -]*(min(?:ute)?s?|hours?|hrs?|h)[ -]+(?:(unpaid|paid)[ -]+)?breaks?\b/gi,
+      ),
+    ];
+    // Never share dates or pay across separate offers. Ask for a single crop.
+    const slots = [...src.matchAll(range)].filter(
+      (m) => m[2] || m[3] || m[5] || m[6],
     );
-    if (pay && +pay[1] > 0) result.rate = +pay[1];
-    const br = src.match(
-      /(\d{1,3})[ -]*(?:min(?:ute)?s?)\s+(?:unpaid\s+)?break/i,
-    );
-    if (br) result.pause = +br[1];
+    if (slots.length > 1 || rates.length > 1 || breaks.length > 1) {
+      return { ranges: result.ranges, needsSingleOffer: true };
+    }
+    if (rates.length && +rates[0][1] > 0) result.rate = +rates[0][1];
+    if (breaks.length) {
+      const [, quantity, unit, type] = breaks[0];
+      const minutes =
+        (/^h/i.test(unit) ? 60 : 1) *
+        (/^(one|an?)$/i.test(quantity) ? 1 : Number(quantity));
+      result.pause = /^paid$/i.test(type) ? 0 : minutes;
+    }
     return result;
   }
   return { evaluate, parse, key, day, stamp, bounds, duration, week, iso };

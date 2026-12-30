@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="ui.css" />
   </head>
   <body>
+    <div id="welcome" hidden></div>
     <header>
       <div class="brand">
         <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
@@ -28,7 +29,20 @@
           /></svg
         >ShiftCheck
       </div>
-      <button id="help" class="circle" aria-label="Help and privacy"></button>
+      <div class="row">
+        <button
+          type="button"
+          class="circle"
+          data-do="prefs"
+          aria-label="Preferences and reminders"
+          id="prefs"
+        ></button
+        ><button
+          id="help"
+          class="circle"
+          aria-label="Help and privacy"
+        ></button>
+      </div>
     </header>
     <main id="main">
       <p>Opening ShiftCheck…</p>
@@ -51,6 +65,7 @@
     </div>
     <div role="status" id="toast" hidden></div>
     <script src="engine.js"></script>
+    <script src="experience.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

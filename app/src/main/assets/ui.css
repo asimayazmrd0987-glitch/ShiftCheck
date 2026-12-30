@@ -624,3 +624,284 @@ section .scroll {
     padding-bottom: 15px;
   }
 }
+
+/* ShiftCheck 1.1 surfaces */
+:root {
+  --paper: #f4f6f2;
+  --surface: white;
+  --green: #103f34;
+  --lime: #ccfa84;
+  --shade: 0 4px 19px rgba(18, 58, 46, 0.045);
+  --deep: #10372d;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0b1c1b;
+  --surface: #142a27;
+  --tint: #0e211f;
+  --green: #c8f58e;
+  --ink: #eff8f2;
+  --line: #2a4540;
+  --gray: #acc4bc;
+  --mint: #22473e;
+  --shade: 0 5px 24px #0002;
+}
+.card,
+section,
+section > .bar,
+.circle,
+.outline,
+.dock {
+  background: var(--surface);
+  border-color: var(--line);
+}
+section .card {
+  background: var(--paper);
+}
+.card {
+  box-shadow: var(--shade);
+}
+.hero {
+  box-shadow: 0 9px 22px #083c3017;
+  background: linear-gradient(120deg, #10342d, #1c5645);
+  border: 1px solid #ffffff11;
+}
+.hero .money {
+  font-size: clamp(36px, 11.4vw, 54px);
+  letter-spacing: -2px;
+}
+.money,
+.details,
+.sub {
+  text-shadow: 0 1px 8px #092e2a45;
+}
+.tag,
+.accent,
+.month .chosen,
+nav button.active span {
+  color: #102f25;
+}
+[data-theme='dark'] .link,
+[data-theme='dark'] .ok {
+  color: var(--lime);
+}
+[data-theme='dark'] .primary,
+[data-theme='dark'] .primary .ico,
+[data-theme='dark'] .chip.on {
+  color: #143027;
+}
+[data-theme='dark'] .hero {
+  background: linear-gradient(115deg, #163d37, #224c47);
+  box-shadow: 0 6px 24px #0002;
+}
+[data-theme='dark'] .hills {
+  filter: hue-rotate(52deg) saturate(0.78);
+}
+[data-theme='dark'] .note {
+  background: #473926;
+  color: #ffdfa4;
+}
+[data-theme='dark'] .danger {
+  background: #422627;
+  color: #ffbda9;
+}
+[data-theme='dark'] nav button,
+[data-theme='dark'] .chart > div {
+  color: var(--gray);
+}
+[data-theme='dark'] nav button.active {
+  color: var(--lime);
+}
+[data-theme='dark'] #toast {
+  background: #daefdf;
+  color: #0e382f;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--gray);
+  letter-spacing: 1.65px;
+  text-transform: uppercase;
+  margin: 5px 0;
+}
+.modes {
+  display: flex;
+  gap: 4px;
+  background: var(--tint);
+  border-radius: 18px;
+  padding: 5px;
+  margin: 12px 0;
+}
+.modes button {
+  flex: 1;
+  min-width: 0;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--gray);
+  padding: 8px 2px;
+  min-height: 42px;
+}
+.modes [aria-pressed='true'] {
+  background: var(--surface);
+  box-shadow: 0 2px 6px #00181112;
+  color: var(--ink);
+}
+.modes [aria-pressed='true'] svg {
+  color: var(--green);
+}
+.alarmHeading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#sheet h3 + .hint,
+#alarmTime {
+  margin: 8px 0;
+}
+.ok {
+  color: #21664b;
+  font-weight: 650;
+  margin: 12px 0;
+  font-size: 14px;
+}
+body.tour header,
+body.tour main,
+body.tour .dock {
+  display: none;
+}
+#welcome {
+  display: flex;
+  flex-direction: column;
+  max-width: 520px;
+  margin: auto;
+  padding: 0 22px 24px;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.tourhead {
+  padding: 18px 2px;
+}
+.art {
+  position: relative;
+  width: 100%;
+  height: clamp(185px, 39vh, 410px);
+  background: linear-gradient(155deg, #16564c, #70b88a);
+  overflow: hidden;
+  border-radius: 32px;
+  box-shadow: var(--shade);
+}
+.art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.art1 {
+  background: linear-gradient(160deg, #2c6672, #e3cf8b);
+}
+.art1 svg {
+  filter: hue-rotate(-18deg);
+}
+.art2,
+[data-theme='dark'] .art {
+  background: linear-gradient(160deg, #122638, #3a6872);
+}
+.art2 svg,
+[data-theme='dark'] .art svg {
+  filter: hue-rotate(44deg);
+}
+.tourbody {
+  padding: 0 4px 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.tourbody h1 {
+  font-size: clamp(31px, 9vw, 43px);
+  line-height: 1.075;
+  letter-spacing: -1.7px;
+  font-weight: 780;
+}
+.tourbody p {
+  font-size: 16px;
+  line-height: 1.52;
+  color: var(--gray);
+  margin-top: 14px;
+}
+.dots {
+  display: flex;
+  gap: 6px;
+  margin: 22px 0;
+}
+.dots i {
+  width: 7px;
+  height: 7px;
+  background: var(--line);
+  border-radius: 10px;
+}
+.dots .current {
+  width: 26px;
+  background: var(--green);
+}
+.foot button.primary {
+  padding: 14px 18px;
+  justify-content: space-between;
+  font-size: 16px;
+  min-height: 55px;
+  border-radius: 18px;
+}
+@media (max-height: 730px) {
+  .art {
+    height: 33vh;
+  }
+  .tourbody h1 {
+    font-size: 29px;
+  }
+  .tourbody p {
+    font-size: 14px;
+  }
+  .dots {
+    margin: 14px 0;
+  }
+  .tourhead {
+    padding: 11px 0;
+  }
+  #welcome {
+    padding: 0 16px 12px;
+  }
+  .tourbody {
+    padding-bottom: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tourbody,
+  section {
+    animation: arrive 0.24s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0.4;
+      transform: translateY(10px);
+    }
+  }
+}
+.hills {
+  mask-image:
+    linear-gradient(90deg, transparent, #000 45%),
+    linear-gradient(0deg, transparent, #000 32%);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 45%),
+    linear-gradient(0deg, transparent, #000 32%);
+  -webkit-mask-composite: source-in;
+}
+.alarmHeading + label,
+#sheet .hint + label {
+  margin-top: 12px;
+  display: block;
+}
+#permission .note {
+  margin-bottom: 8px;
+}
