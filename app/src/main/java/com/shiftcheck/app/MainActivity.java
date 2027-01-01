@@ -29,6 +29,21 @@ public final class MainActivity extends Activity {
   private static final String ROOT = "file:///android_asset/";
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
   private WebView web;
+  private PlayStore store;
+  private ReportFile pendingReport;
+  private static final int SAVE_REPORT = 83;
+
+  private boolean scanAllowed(boolean count) {
+    if (!store.limitScans()) return true;
+    String today = java.time.LocalDate.now().toString();
+    int used = today.equals(prefs.getString("scanDay","")) ? prefs.getInt("scanCount",0) : 0;
+    if (used >= 5) {
+      send("limit","");
+      return false;
+    }
+    if (count) prefs.edit().putString("scanDay",today).putInt("scanCount",used+1).apply();
+    return true;
+  }
   private TextRecognizer recognizer;
   private boolean ready;
   private Intent incoming;
@@ -60,6 +75,7 @@ public final class MainActivity extends Activity {
   @Override
   protected void onResume() {
     super.onResume();
+    if (ready) store.refresh();
     Reminders.reconcile(this);
     if (ready) send("alerts", Reminders.enabled(this) ? "on" : "off");
   }
@@ -91,6 +107,7 @@ public final class MainActivity extends Activity {
   @Override
   public void onCreate(Bundle b) {
     super.onCreate(b);
+    store = new PlayStore(this, this::send);
     prefs = getSharedPreferences("local", MODE_PRIVATE);
     getWindow().setStatusBarColor(0xfff6f7f3);
     getWindow().setNavigationBarColor(Color.WHITE);
@@ -140,6 +157,7 @@ public final class MainActivity extends Activity {
           public void onPageFinished(WebView v, String url) {
             if ((ROOT + "index.html").equals(url)) {
               ready = true;
+              store.refresh();
               consume();
             }
           }
@@ -225,6 +243,27 @@ public final class MainActivity extends Activity {
             try {
               JSONObject o = new JSONObject(data);
               switch (name) {
+                case "restore":
+                  store.refresh();
+                  break;
+                case "manage":
+                  startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/account/subscriptions")));
+                  break;
+                case "buy":
+                  store.buy(o.getString("id"));
+                  break;
+                case "reportFile":
+                  if (!store.active()) {
+                    send("notice","Restore Pro before exporting.");
+                    break;
+                  }
+                  pendingReport = new ReportFile(o);
+                  startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                      .addCategory(Intent.CATEGORY_OPENABLE)
+                      .setType(pendingReport.pdf ? "application/pdf" : "text/csv")
+                      .putExtra(Intent.EXTRA_TITLE,"ShiftCheck-"+pendingReport.start+"-"+pendingReport.currency+
+                          (pendingReport.pdf ? ".pdf" : ".csv")), SAVE_REPORT);
+                  break;
                 case "theme":
                   paint(o.getBoolean("dark"));
                   break;
@@ -243,6 +282,7 @@ public final class MainActivity extends Activity {
                   getSystemService(NotificationManager.class).cancelAll();
                   break;
                 case "scan":
+                  if (!scanAllowed(false)) break;
                   startActivityForResult(
                       new Intent(Intent.ACTION_OPEN_DOCUMENT)
                           .setType("image/*")
@@ -345,10 +385,27 @@ public final class MainActivity extends Activity {
   @Override
   protected void onActivityResult(int id, int result, Intent data) {
     super.onActivityResult(id, result, data);
+    if (id == SAVE_REPORT) {
+      ReportFile report = pendingReport;
+      pendingReport = null;
+      if (result != RESULT_OK || data == null || data.getData() == null) return;
+      if (report == null) { send("notice","Select your report again."); return; }
+      worker.execute(() -> {
+        try (OutputStream output = getContentResolver().openOutputStream(data.getData(),"wt")) {
+          report.write(output);
+        } catch (Exception ex) {
+          send("notice","Could not save report. Try another folder.");
+          return;
+        }
+        send("notice","Report saved.");
+      });
+      return;
+    }
     if (id == PICK && result == RESULT_OK && data != null) scan(data.getData());
   }
 
   private void scan(Uri uri) {
+    if (!scanAllowed(false)) return;
     if (uri == null
         || !"content".equals(uri.getScheme())
         || checkUriPermission(
@@ -385,7 +442,9 @@ public final class MainActivity extends Activity {
                       recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS);
                     recognizer
                         .process(InputImage.fromBitmap(bmp, 0))
-                        .addOnSuccessListener(x -> send("text", x.getText()))
+                        .addOnSuccessListener(x -> {
+                          if (x.getText().trim().isEmpty() || scanAllowed(true)) send("text", x.getText());
+                        })
                         .addOnFailureListener(
                             e ->
                                 send(
@@ -416,6 +475,7 @@ public final class MainActivity extends Activity {
 
   @Override
   protected void onDestroy() {
+    store.close();
     worker.shutdownNow();
     if (recognizer != null) recognizer.close();
     if (web != null) {

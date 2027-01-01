@@ -53,6 +53,7 @@ function preferences() {
     ${btn('Send test notification', 'testAlert', 'soft action', 'bell')}
     ${btn('Android notification settings', 'alertSettings', 'outline action')}
     <hr class="sep">${btn('Replay welcome tour', 'tour', 'outline', 'auto')}
+    ${btn('ShiftCheck Pro', 'pro', 'soft action', 'chart')}
     ${btn('Help & privacy', 'help', 'link action')}`,
   );
   $('defaultLead').onchange = (e) => {

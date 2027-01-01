@@ -1,3 +1,11 @@
+# ShiftCheck 1.2 · Pro preview
+
+Read [START-HERE.md](START-HERE.md) for the Android preview build, Google Play setup, verification gaps and testing plan. The default debug build previews Pro without charges. The default release disables billing. This project has not been published.
+
+## Previous beta notes
+
+The following 1.1 documentation is historical. For current package IDs, dependencies and release steps use the guide above and app/build.gradle.
+
 # ShiftCheck 1.1 · Android beta
 
 **Can I fit this shift into my day, and what will I earn after the trip?**

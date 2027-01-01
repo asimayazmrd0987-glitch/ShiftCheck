@@ -528,6 +528,7 @@ function report() {
  <div class="chart">${w.days.map((m, i) => `<div>${+(m / 60).toFixed(1)}<b class="${m === peak ? 'peak' : ''}" style="height:${(m * 105) / peak}px"></b>${'MTWTFSS'[i]}</div>`).join('')}</div>
  ${line('Gross pay', fmt(w.gross, currency)) + line('Extra costs', fmt(w.cost, currency))}
  <p class="hint">Estimates use saved shifts. Currencies are kept separate.</p></div>
+ ${insights(w)}
  <div class="card"><h2>By job</h2>${
    [...new Set(w.items.map((r) => r.name))]
      .map((n) =>
@@ -684,6 +685,8 @@ function askCal() {
   });
 }
 window.receive = (kind, data) => {
+  if (kind === 'billing') return billingUpdate(data);
+  if (kind === 'limit') { showPro(); return notice('Five scans used today. Paste or type another offer for free.'); }
   if (kind === 'systemTheme') return applyTheme();
   if (kind === 'alerts') {
     notificationsOn = data === 'on';
@@ -742,12 +745,17 @@ function help() {
  <p class="hint">Calendar checks are optional snapshots. Busy and tentative events on visible calendars count, including all-day events. Refresh after edits. Times use this device’s local zone. Check daylight saving changes and late-night travel manually.</p>
  <h3 class="action">3 · Reply and save</h3><p class="hint">Review the longest continuous window, keeping your whole unpaid break. Your target compares earnings after costs to all time including travel and breaks. Share a draft or save confirmed hours. Exports open the calendar editor and stay separate from saved shifts.</p>
  <h3 class="action">Reminders</h3><p class="hint">Tap the sliders in the top bar to set a default or test notifications. To change a single shift, open Schedule and tap the shift. Reminders count back from departure. Android may deliver late. Reopen the app after a force stop.</p>
- <h3 class="action">Privacy</h3><p class="hint">No login, ads or internet permission. ML Kit reads the image on your device. ShiftCheck stores profiles and shifts in app-private preferences. It does not store the screenshot, pasted text or calendar snapshot on disk. Remove all local records in Jobs. Manage calendar access in Android settings. Shared messages, copied text and exported events leave the app.</p>
- <p class="hint">ShiftCheck 1.1 · Android beta · All features unlocked</p>`,
+ <h3 class="action">Privacy</h3><p class="hint">No ShiftCheck account or ads. ML Kit reads the image on your device. ShiftCheck stores profiles and shifts in app-private preferences. It does not store the screenshot, pasted text or calendar snapshot on disk. Remove all local records in Jobs. Manage calendar access in Android settings. Shared messages, copied text and exported events leave the app.</p>
+ <p class="hint">ShiftCheck 1.2 · Google Play handles purchases. Reports you save remain outside the app until you delete them.</p>`,
   );
 }
 
 function act(action) {
+  if (action === 'pro') return showPro();
+  if (action === 'openWeekly') return navigate(2);
+  if (action === 'manage' || action === 'restore') return send(action);
+  if (action.startsWith('buy:')) return send('buy',{id:action.slice(4)});
+  if (action.startsWith('file:')) return saveReport(action.slice(5));
   const [name, k] = action.split(':'),
     r = state.records.find((x) => x.uid === k);
   switch (name) {

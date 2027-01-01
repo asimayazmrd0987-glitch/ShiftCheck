@@ -1,13 +1,18 @@
 plugins { id 'com.android.application' }
 android {
+    buildFeatures { buildConfig true }
     namespace 'com.shiftcheck.app'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
-        applicationId 'com.shiftcheck.app.beta11'
+        applicationId 'com.shiftcheck.app'
         minSdk 28
-        targetSdk 35
-        versionCode 3
-        versionName '1.1.0-beta'
+        targetSdk 36
+        versionCode 4
+        versionName '1.2.0'
+        buildConfigField 'boolean', 'PLAY_ENABLED', (project.findProperty('playEnabled') == 'true').toString()
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.preview' }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -15,5 +20,6 @@ android {
     }
 }
 dependencies {
+    implementation 'com.android.billingclient:billing:8.3.0'
     implementation 'com.google.mlkit:text-recognition:16.0.1'
 }
